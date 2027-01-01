@@ -1,4 +1,5 @@
 """Score main.triage_router on evals/data/triage_eval.json and keep the last few runs with the model's reasoning."""
+import sys
 import hashlib
 import json
 from datetime import datetime
@@ -8,11 +9,11 @@ from past_emails import PAST_EMAILS
 import main
 from evals.cases import load_cases
 
-SCORE_FILE = Path(__file__).with_name("triage_router_score.json")
-REPORT_FILE = SCORE_FILE.with_name("triage_router_report.md")
+CASE_SET = "triage_dev" if "dev" in sys.argv else "triage_eval"
+SCORE_FILE = Path(__file__).with_name(f"{CASE_SET}_score.json")
+REPORT_FILE = SCORE_FILE.with_name(f"{CASE_SET}_report.md")
 KEEP_RUNS = 3
-cases = load_cases("triage_eval")
-
+cases = load_cases(CASE_SET)
 
 def prompt_hash() -> str:
     """Fingerprint everything that shapes what the router asks the model."""

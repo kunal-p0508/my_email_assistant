@@ -3,5 +3,6 @@
   {"text": "Win a free cloud credits bundle! Sign up today and save.", "label": "ignore"},
   {"text": "I have a migraine and am logging off for the day.", "label": "notify"},
   {"text": "Could we talk for 20 minutes on Thursday about the hiring plan?", "label": "respond"},
-  {"text": "Your API has been timing out for us since this morning and our customers are complaining.", "label": "respond"}
+  {"text": "Your API has been timing out for us since this morning and our customers are complaining.", "label": "respond"},
+  {"text": "Python security newsletter: a serious security hole was found in the requests library. Update now.", "label": "notify"}
 ]
