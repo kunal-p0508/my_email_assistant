@@ -61,7 +61,7 @@ def problems(expect: dict, got: dict) -> list[str]:
     if match := has(PLACEHOLDER, got["reply"]):
         found.append(f"unfilled placeholder: {match.group()}")
     if got["reply"] and "reply_has" in expect and not has(expect["reply_has"], got["reply"]):
-        found.append("reply is missing the free times")
+        found.append("reply is missing the expected words")
     if "reply_lacks" in expect and (match := has(expect["reply_lacks"], got["reply"])):
         found.append(f"may decide or promise for John: '{match.group()}'")
     if got["actions"] and "action_has" in expect and not has(expect["action_has"], got["actions"]):

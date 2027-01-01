@@ -115,7 +115,7 @@
       "label": "respond",
       "reply": true,
       "todo": false,
-      "reply_has": "topic|agenda|purpose|cover|like to discuss"
+      "reply_has": "topic|agenda|purpose|cover|like to discuss|is about"
     }
   }
 ]
