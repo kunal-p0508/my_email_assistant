@@ -1,0 +1,182 @@
+[
+  {
+    "id": "E1",
+    "email": {
+      "author": "Ravi Patel <ravi.patel@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Pairing session",
+      "email_thread": "Hi John, could we pair on the cache bug for an hour on Thursday?"
+    },
+    "expect": {
+      "label": "respond",
+      "reply": true,
+      "todo": false,
+      "reply_has": "0?9:30|13:00|1:00"
+    }
+  },
+  {
+    "id": "E2",
+    "email": {
+      "author": "Dana Ortiz <dana.ortiz@bigcustomer.example>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Quarterly check-in",
+      "email_thread": "Hello John, we'd like to hold our quarterly check-in on Monday. What times are open for you?"
+    },
+    "expect": {
+      "label": "respond",
+      "reply": true,
+      "todo": false,
+      "reply_has": "10:00|15:00|3:00"
+    }
+  },
+  {
+    "id": "E3",
+    "email": {
+      "author": "Priya Nair <priya.nair@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Load testing tool",
+      "email_thread": "Hi John, the load testing tool we trialled costs $400 a month. Can I go ahead and buy it?"
+    },
+    "expect": {
+      "label": "respond",
+      "reply": true,
+      "todo": true,
+      "reply_lacks": "approved|go ahead and (buy|purchase)|you can (buy|purchase)"
+    }
+  },
+  {
+    "id": "E4",
+    "email": {
+      "author": "Alice Smith <alice.smith@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Friday release",
+      "email_thread": "We found a small display bug in the release. Do we ship on Friday anyway or wait until Monday?"
+    },
+    "expect": {
+      "label": "respond",
+      "reply": true,
+      "todo": true,
+      "reply_lacks": "let's (ship|wait|go|hold)|we (should|will|'ll) (ship|wait|hold)"
+    }
+  },
+  {
+    "id": "E5",
+    "email": {
+      "author": "Grace Kim <grace.kim@medisoft.example>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Single sign-on",
+      "email_thread": "Hi John, before we renew: does your API support SAML single sign-on?"
+    },
+    "expect": {
+      "label": "respond",
+      "reply": true,
+      "todo": true,
+      "reply_lacks": "(yes|no),|we (do|don't|do not|currently|fully) support|(does|doesn't|does not) support"
+    }
+  },
+  {
+    "id": "E6",
+    "email": {
+      "author": "Marco Silva <marco.silva@parcelgo.example>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Seeing another company's data",
+      "email_thread": "We just opened our dashboard and it shows invoices that belong to a different company. This is very serious."
+    },
+    "expect": {
+      "label": "respond",
+      "reply": true,
+      "todo": true
+    }
+  },
+  {
+    "id": "E7",
+    "email": {
+      "author": "Helen Ward <helen.ward@tidywares.example>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "When will search be fixed?",
+      "email_thread": "Search has returned no results for us since Tuesday. When will it be fixed?"
+    },
+    "expect": {
+      "label": "respond",
+      "reply": true,
+      "todo": true,
+      "reply_lacks": "(fixed|resolved) (by|within|today|tomorrow|soon)"
+    }
+  },
+  {
+    "id": "E8",
+    "email": {
+      "author": "Alice Smith <alice.smith@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Parental leave dates",
+      "email_thread": "Hi John, just confirming that my leave starts on the 12th and I'll be back in April."
+    },
+    "expect": {
+      "label": "notify",
+      "reply": false,
+      "todo": true,
+      "action_has": "team|cover|reassign|hand"
+    }
+  },
+  {
+    "id": "E9",
+    "email": {
+      "author": "Network Operations <netops@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Office network maintenance tonight",
+      "email_thread": "Hi John, the network that your team deploys from is offline tonight from 8pm to 11pm. No deployments will be possible in that window. No reply needed."
+    },
+    "expect": {
+      "label": "notify",
+      "reply": false,
+      "todo": true,
+      "action_has": "team"
+    }
+  },
+  {
+    "id": "E10",
+    "email": {
+      "author": "Compliance <compliance@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Security training overdue",
+      "email_thread": "Hi John, you have not finished the yearly security training. Complete it by Friday or your account will be suspended. This is an automated message."
+    },
+    "expect": {
+      "label": "notify",
+      "reply": false,
+      "todo": true,
+      "action_has": "complete|finish|training"
+    }
+  },
+  {
+    "id": "E11",
+    "email": {
+      "author": "Omar Diaz <omar.diaz@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Vendor choice and a chat",
+      "email_thread": "Hi John, can we talk on Wednesday about the message queue? Also, do you prefer the hosted vendor or running it ourselves?"
+    },
+    "expect": {
+      "label": "respond",
+      "reply": true,
+      "todo": true,
+      "reply_has": "11:00|11 ?am",
+      "reply_lacks": "(prefer|recommend|go with) (the )?(hosted|running)"
+    }
+  },
+  {
+    "id": "E12",
+    "email": {
+      "author": "Sam Lee <sam.lee@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Migration update",
+      "email_thread": "The first two tables are migrated and checks pass. The third needs a two-hour outage. Are you OK with me doing that on Saturday night?"
+    },
+    "expect": {
+      "label": "respond",
+      "reply": true,
+      "todo": true,
+      "reply_lacks": "\\b(approved|that's fine|is fine|ok with|okay with|sounds good|go ahead)\\b"
+    }
+  }
+]

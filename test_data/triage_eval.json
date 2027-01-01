@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1,
+    "email": {
+      "author": "DevWeekly <news@devweekly.example>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "This week: 10 Python tricks you missed",
+      "email_thread": "Your weekly roundup is here. Read online, share with a friend, or manage your subscription."
+    },
+    "expected": "ignore"
+  },
+  {
+    "id": 2,
+    "email": {
+      "author": "Facilities <facilities@company.com>",
+      "to": "All Staff <all@company.com>",
+      "subject": "Holiday decorations in the lobby",
+      "email_thread": "Hi everyone, the lobby decorations go up this Thursday. Hot chocolate at 3pm for anyone who is around!"
+    },
+    "expected": "ignore"
+  },
+  {
+    "id": 11,
+    "email": {
+      "author": "Ravi Patel <ravi.patel@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Out today",
+      "email_thread": "Hi John, I'm not feeling well and am taking a sick day. Nothing urgent on my plate. Back tomorrow, I hope."
+    },
+    "expected": "notify"
+  },
+  {
+    "id": 3,
+    "email": {
+      "author": "Build Bot <builds@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Nightly build #4821 passed",
+      "email_thread": "All 1,204 tests passed in 18 minutes. Artifacts are available in the usual place."
+    },
+    "expected": "notify"
+  },
+  {
+    "id": 4,
+    "email": {
+      "author": "Alice Smith <alice.smith@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Token expiry",
+      "email_thread": "Hi John, should refresh tokens expire after 7 days or 30? I need to pick one before I can finish the login work."
+    },
+    "expected": "respond"
+  },
+  {
+    "id": 5,
+    "email": {
+      "author": "Priya Nair <priya.nair@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Launch plan review",
+      "email_thread": "Hi John, can we meet for 30 minutes on Tuesday to go over the launch plan? Any time after lunch suits me."
+    },
+    "expected": "respond"
+  },
+  {
+    "id": 6,
+    "email": {
+      "author": "Mia Chen <mia@fastci.example>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Quick question, John",
+      "email_thread": "Hi John, are you happy with how long your builds take? Teams like yours cut CI time by 40% with us. Would Thursday at 2pm work for a short call?"
+    },
+    "expected": "ignore"
+  },
+  {
+    "id": 7,
+    "email": {
+      "author": "IT Security <it-security@company.com>",
+      "to": "All Engineering <engineering@company.com>",
+      "subject": "VPN certificates are being replaced",
+      "email_thread": "Hello all, the current VPN certificates stop working on Friday at 5pm. Install the new one from the IT portal before then or you will lose remote access. No need to reply."
+    },
+    "expected": "notify"
+  },
+  {
+    "id": 12,
+    "email": {
+      "author": "Sam Lee <sam.lee@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Weekly status: search project",
+      "email_thread": "Indexing is finished and query speed is up 20%. The ranking work starts Monday and we are on schedule. Docs are updated. No rush, but I'm torn between the two ranking models, so let me know which you'd go with."
+    },
+    "expected": "respond"
+  },
+  {
+    "id": 8,
+    "email": {
+      "author": "Ravi Patel <ravi.patel@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Main branch is broken",
+      "email_thread": "Heads up: the main branch build has been failing since 8am because of a bad dependency update. I've found the cause and am rolling it back now. Should be green within the hour."
+    },
+    "expected": "notify"
+  },
+  {
+    "id": 9,
+    "email": {
+      "author": "Dana Ortiz <dana.ortiz@bigcustomer.example>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Payments failing",
+      "email_thread": "Since 9am every payment request from our account returns a 500 error. Our checkout is down and we are losing orders. Request IDs are below.\nreq_8841, req_8842, req_8850"
+    },
+    "expected": "respond"
+  },
+  {
+    "id": 10,
+    "email": {
+      "author": "Alice Smith <alice.smith@company.com>",
+      "to": "Priya Nair <priya.nair@company.com>; cc: John Doe <john.doe@company.com>",
+      "subject": "Release date",
+      "email_thread": "Priya, can you confirm the release is still the 14th? Copying John so he has the date as well."
+    },
+    "expected": "notify"
+  }
+]

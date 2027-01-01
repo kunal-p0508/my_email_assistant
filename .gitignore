@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.sqlite
+.github/modernize/
+triage_router_report.md
+triage_router_score.json
+.env
+.DS_Store
