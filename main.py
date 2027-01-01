@@ -1,0 +1,188 @@
+"""Email triage: a router node that either ends the run or hands off to a response agent."""
+from phoenix.otel import register
+register(project_name="email-assistant", auto_instrument=True)
+
+from pathlib import Path
+from typing import Literal, cast
+
+from langchain.chat_models import init_chat_model
+from langchain_core.messages import SystemMessage
+from langgraph.graph import END, START, StateGraph
+from langgraph.prebuilt import ToolNode, tools_condition
+from langgraph.store.sqlite import SqliteStore
+from langgraph.types import Command
+
+from prompts import (
+    agent_system_prompt,
+    notify_user_prompt,
+    response_agent_instructions,
+    response_user_prompt,
+    triage_system_prompt,
+    triage_user_prompt,
+)
+from schemas import Router, State
+from tools import todo_items, tools
+from utils import parse_email
+
+llm = init_chat_model("ollama:qwen3.6:27b", temperature=0, reasoning=False)
+llm_router = llm.with_structured_output(Router)
+llm_with_tools = llm.bind_tools(tools)
+
+profile = {
+    "name": "John",
+    "full_name": "John Doe",
+    "user_profile_background": (
+        "Senior software engineer leading a team of 5 developers. John owns the team's backend "
+        "services, including APIs and authentication: John makes the technical decisions, plans "
+        "releases and is the escalation point when customers hit production problems. John needs "
+        "to know about anything that affects the team's availability, code, builds or access to "
+        "systems. Office and social matters, unsolicited sales pitches and conversations where "
+        "John has nothing to do or learn do not concern John"
+    ),
+}
+
+triage_rules = {
+    "ignore": (
+        "Emails that are not worth responding to or tracking, such as marketing newsletters, "
+        "spam emails and mass company announcements"
+    ),
+    "notify": (
+        "Important information that John should know about but that needs no response to the "
+        "sender, such as a team member out sick, build system notifications and project status updates"
+    ),
+    "respond": (
+        "Emails that need a direct response from John, such as direct questions from team "
+        "members, meeting requests and critical bug reports"
+    ),
+}
+
+emails = {
+    "spam": {
+        "author": "Deals Team <deals@shopblast.example>",
+        "to": "John Doe <john.doe@company.com>",
+        "subject": "80% off developer tools, today only!",
+        "email_thread": "Huge flash sale! Click now to claim your discount. Unsubscribe here.",
+    },
+    "fyi": {
+        "author": "Sam Lee <sam.lee@company.com>",
+        "to": "John Doe <john.doe@company.com>",
+        "subject": "Staging deployed",
+        "email_thread": "Staging was deployed this morning and all checks passed. No action needed.",
+    },
+    "question": {
+        "author": "Alice Smith <alice.smith@company.com>",
+        "to": "John Doe <john.doe@company.com>",
+        "subject": "Quick question about API documentation",
+        "email_thread": (
+            "Hi John,\n\n/auth/refresh and /auth/validate seem to be missing from the docs. "
+            "Was that intentional, or should we update them?\n\nThanks!\nAlice"
+        ),
+    },
+    "meeting": {
+        "author": "Ravi Patel <ravi.patel@company.com>",
+        "to": "John Doe <john.doe@company.com>",
+        "subject": "Cache bug",
+        "email_thread": "Hi John, could we meet for 30 minutes on Friday to look at the cache bug?",
+    },
+    "laptop": {
+        "author": "IT Support <it-support@company.com>",
+        "to": "John Doe <john.doe@company.com>",
+        "subject": "Your laptop will be replaced on Tuesday",
+        "email_thread": "Hi John, we are replacing your laptop on Tuesday morning. Back up your files by Monday evening or they will be lost. No reply needed.",
+    },
+    "absence": {
+        "author": "Omar Diaz <omar.diaz@company.com>",
+        "to": "John Doe <john.doe@company.com>",
+        "subject": "Jury duty next week",
+        "email_thread": "Hi John, I have jury duty from Monday to Wednesday next week, so I'll be offline. The report export I'm building will pause until Thursday.",
+    },
+    "customer": {
+        "author": "Grace Lin <grace.lin@harborfoods.example>",
+        "to": "John Doe <john.doe@company.com>",
+        "subject": "Every order is created twice",
+        "email_thread": "Since last night, every order we send through your API is created twice. Our warehouse is now shipping duplicates. What is happening?",
+    },
+}
+
+
+def triage_router(state: State) -> Command:
+    """Classify an email and record the label; the graph's conditional edge does the routing."""
+    author, to, subject, email_thread = parse_email(state["email_input"])
+
+    system_prompt = triage_system_prompt.format(
+        **profile,
+        triage_rules="\n".join(
+            f"{number}. {label.upper()} - {rule}"
+            for number, (label, rule) in enumerate(triage_rules.items(), start=1)
+        ),
+        examples="None yet",
+    )
+    user_prompt = triage_user_prompt.format(
+        author=author, to=to, subject=subject, email_thread=email_thread
+    )
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_prompt},
+    ]
+    result = cast(Router, llm_router.invoke(messages))
+    print(f"{result.classification.upper()}: {subject}")
+
+    update: dict = {"label": result.classification}
+    fields = {"author": author, "to": to, "subject": subject, "email_thread": email_thread}
+    if result.classification == "respond":
+        update["messages"] = [{"role": "user", "content": response_user_prompt.format(**fields)}]
+    elif result.classification == "notify":
+        content = notify_user_prompt.format(name=profile["name"], **fields)
+        update["messages"] = [{"role": "user", "content": content}]
+    else:
+        content = f"Ignored, no need to inform {profile['name']}: {subject} (from {author})"
+        update["messages"] = [{"role": "assistant", "content": content}]
+    return Command(update=update)
+
+
+def needs_agent(state: State) -> Literal["EA_response_agent", "__end__"]:
+    """Only notify and respond emails go on to the response agent."""
+    return "EA_response_agent" if state.get("label") in ("notify", "respond") else END
+
+
+def EA_response_agent(state: State) -> dict:
+    """Executive assistant: reply to the sender (respond) or add a todo for John (notify)."""
+    system_prompt = agent_system_prompt.format(
+        **profile, instructions=response_agent_instructions.format(**profile)
+    )
+    model = llm_with_tools
+    return {"messages": [model.invoke([SystemMessage(system_prompt), *state["messages"]])]}
+
+RECURSION_LIMIT = 12
+TODO_DB = Path(__file__).with_name("todos.sqlite")
+config = {
+    "configurable": {"langgraph_user_id": profile["name"]},
+    "recursion_limit": RECURSION_LIMIT
+}
+
+builder = StateGraph(State)
+builder.add_node("triage_router", triage_router)
+builder.add_node("EA_response_agent", EA_response_agent)
+builder.add_node("tools", ToolNode(tools))
+builder.add_edge(START, "triage_router")
+builder.add_conditional_edges("triage_router", needs_agent)
+
+# tool calls -> "tools", else end
+builder.add_conditional_edges("EA_response_agent", tools_condition)  
+builder.add_edge("tools", "EA_response_agent")
+graph = builder.compile()  # main() compiles again with the SQLite store
+
+def main():
+    with SqliteStore.from_conn_string(str(TODO_DB)) as store:
+        store.setup()  # creates the tables; safe to repeat
+        graph = builder.compile(store=store)
+        for email in emails.values():
+            final = graph.invoke({"email_input": email, "messages": []}, config)
+            for message in final.get("messages", []):
+                message.pretty_print()
+        print("\n# Todo list", *todo_items(store, profile["name"]), sep="\n")
+        print("\n# Todo list", *todo_items(store, "Mary"), sep="\n")
+
+
+if __name__ == "__main__":
+    main()

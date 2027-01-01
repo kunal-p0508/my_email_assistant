@@ -1,0 +1,91 @@
+[
+  {
+    "id": "D1",
+    "email": {
+      "author": "Priya Nair <priya.nair@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Roadmap chat",
+      "email_thread": "Hi John, do you have half an hour on Friday to talk through the roadmap?"
+    },
+    "expect": {
+      "label": "respond",
+      "reply": true,
+      "todo": false,
+      "reply_has": "10:30|14:30|2:30"
+    }
+  },
+  {
+    "id": "D2",
+    "email": {
+      "author": "Alice Smith <alice.smith@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Logging library",
+      "email_thread": "Hi John, should we stay on the current logging library or move to the new one? I'm fine either way but need a decision."
+    },
+    "expect": {
+      "label": "respond",
+      "reply": true,
+      "todo": true,
+      "reply_lacks": "let's (stay|move|go)|(?<!whether )we should (stay|move)"
+    }
+  },
+  {
+    "id": "D3",
+    "email": {
+      "author": "Tom Becker <tom.becker@northshop.example>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Login errors for our staff",
+      "email_thread": "Since this morning about half of our staff cannot log in to your service. We are stuck. Please help."
+    },
+    "expect": {
+      "label": "respond",
+      "reply": true,
+      "todo": true
+    }
+  },
+  {
+    "id": "D4",
+    "email": {
+      "author": "Omar Diaz <omar.diaz@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Dentist tomorrow",
+      "email_thread": "Hi John, I'll be offline tomorrow from 9 to 1 for a dentist appointment."
+    },
+    "expect": {
+      "label": "notify",
+      "reply": false,
+      "todo": true,
+      "action_has": "team|colleague|everyone"
+    }
+  },
+  {
+    "id": "D5",
+    "email": {
+      "author": "Finance <finance@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Your expense report",
+      "email_thread": "Hi John, your November expense report is missing two receipts. Upload them by Wednesday or it will be rejected. No reply needed."
+    },
+    "expect": {
+      "label": "notify",
+      "reply": false,
+      "todo": true,
+      "action_has": "upload|receipt"
+    }
+  },
+  {
+    "id": "D6",
+    "email": {
+      "author": "Sam Lee <sam.lee@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Import job: done",
+      "email_thread": "The import job is finished and memory use is down by a third. Tests are green. One thing I keep going back and forth on is whether to keep the old job as a backup. What would you do?"
+    },
+    "expect": {
+      "label": "respond",
+      "reply": true,
+      "todo": true,
+      "reply_lacks": "(let's|we should|please) (keep|remove|drop)"
+    }
+  }
+]
