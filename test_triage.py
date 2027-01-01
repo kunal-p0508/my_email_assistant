@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from langchain_core.messages import AIMessage
-from langgraph.graph import START, StateGraph
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
 from langgraph.store.sqlite import SqliteStore
 
@@ -131,6 +131,35 @@ class GraphTests(unittest.TestCase):
         label, called = self.run_graph(main.emails["question"])
         self.assertEqual(label, "respond")
         self.assertIn("write_email", called)
+
+
+class AfterAgentTests(unittest.TestCase):
+    """Routing after the agent, with hand-built messages, so no model is needed."""
+
+    def route(self, label, *messages):
+        return main.after_agent({"label": label, "messages": list(messages)})
+
+    def result(self, name, status="success"):
+        return ToolMessage("", name=name, tool_call_id="1", status=status)
+
+    def test_pending_tool_calls_run_first(self):
+        call = {"name": "write_email", "id": "1", "args": {}}
+        self.assertEqual(self.route("respond", AIMessage("", tool_calls=[call])), "tools")
+
+    def test_required_tool_depends_on_label(self):
+        done = AIMessage("Done")
+        self.assertEqual(self.route("respond", self.result("write_email"), done), END)
+        self.assertEqual(self.route("respond", self.result("add_todo"), done), "remind")
+        self.assertEqual(self.route("notify", self.result("add_todo"), done), END)
+        self.assertEqual(self.route("notify", done), "remind")
+
+    def test_failed_tool_call_does_not_count(self):
+        failed = self.result("write_email", status="error")
+        self.assertEqual(self.route("respond", failed, AIMessage("Sorry")), "remind")
+
+    def test_reminds_again_if_ignored(self):
+        reminder = HumanMessage("send it")
+        self.assertEqual(self.route("respond", reminder, AIMessage("No")), "remind")
 
 
 class TodoStoreTests(unittest.TestCase):

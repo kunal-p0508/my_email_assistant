@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import Literal, cast
 
 from langchain.chat_models import init_chat_model
-from langchain_core.messages import SystemMessage
+from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
-from langgraph.prebuilt import ToolNode, tools_condition
+from langgraph.prebuilt import ToolNode
 from langgraph.store.sqlite import SqliteStore
 from langgraph.types import Command
 
@@ -16,6 +16,8 @@ from prompts import (
     agent_system_prompt,
     notify_user_prompt,
     load_preferences,
+    remind_email_prompt,
+    remind_todo_prompt,
     response_user_prompt,
     triage_system_prompt,
     triage_user_prompt,
@@ -155,7 +157,31 @@ def EA_response_agent(state: State) -> dict:
     model = llm_with_tools
     return {"messages": [model.invoke([SystemMessage(system_prompt), *state["messages"]])]}
 
-RECURSION_LIMIT = 12
+# The tool each label must end up calling, and what to tell the agent if it did not.
+REQUIRED_TOOL = {"respond": "write_email", "notify": "add_todo"}
+REMINDERS = {"respond": remind_email_prompt, "notify": remind_todo_prompt}
+
+
+def after_agent(state: State) -> Literal["tools", "remind", "__end__"]:
+    """Run pending tool calls; otherwise remind the agent until its required tool has run."""
+    messages = state["messages"]
+    if getattr(messages[-1], "tool_calls", None):
+        return "tools"
+    done = any(
+        isinstance(m, ToolMessage) and m.name == REQUIRED_TOOL[state["label"]] and m.status != "error"
+        for m in messages
+    )
+    return END if done else "remind"
+
+
+def remind(state: State) -> dict:
+    """Tell the agent which tool it still has to call."""
+    return {"messages": [HumanMessage(REMINDERS[state["label"]].strip())]}
+
+
+# Also what stops endless reminders: an agent that keeps ignoring them raises GraphRecursionError.
+# Each reminder adds two steps; 14 leaves room for four rounds of tool calls and one reminder.
+RECURSION_LIMIT = 14
 TODO_DB = Path(__file__).with_name("todos.sqlite")
 config = {
     "configurable": {"langgraph_user_id": profile["name"]},
@@ -166,11 +192,12 @@ builder = StateGraph(State)
 builder.add_node("triage_router", triage_router)
 builder.add_node("EA_response_agent", EA_response_agent)
 builder.add_node("tools", ToolNode(tools))
+builder.add_node("remind", remind)
 builder.add_edge(START, "triage_router")
 builder.add_conditional_edges("triage_router", needs_agent)
 
-# tool calls -> "tools", else end
-builder.add_conditional_edges("EA_response_agent", tools_condition)  
+builder.add_conditional_edges("EA_response_agent", after_agent)
+builder.add_edge("remind", "EA_response_agent")
 builder.add_edge("tools", "EA_response_agent")
 graph = builder.compile()  # main() compiles again with the SQLite store
 

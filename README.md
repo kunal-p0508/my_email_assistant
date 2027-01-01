@@ -2,7 +2,8 @@
 My EA who reads my emails and responds.
 
 A LangGraph assistant that sorts each email into `ignore`, `notify` or `respond`. For `notify` and
-`respond` emails, an agent replies or adds an item to a todo list.
+`respond` emails, an agent replies or adds an item to a todo list. If it finishes without sending the
+reply (`respond`) or saving the todo (`notify`), it is reminded until it does, or until the run hits the recursion limit and stops with an error.
 
 ## Setup
 
