@@ -15,6 +15,8 @@ You are {full_name}'s executive assistant. You are a top-notch executive assista
 
 Classify the below email into one of these categories.
 
-# Few-shot examples
+# Past Emails and what {name} decided
+
+If the new email is the same kind of email with the same outcome as one of these, use {name}'s label, even if the rules above say otherwise.
 
 {examples}

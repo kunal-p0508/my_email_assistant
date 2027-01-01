@@ -7,5 +7,5 @@
 - Triage label definitions live only in `triage_rules`. `prompts/*.md` have structure and placeholders. `schemas.py` has the allowed values and no definitions.
 
 ## Working style
-- Change one prompt, rule or model setting at a time, then run `python eval_triage.py`.
-- Never change an `expected` label in `test_data/triage_eval.json` without asking me.
+- Change one prompt, rule or model setting at a time, then run `python run_tests.py triage`.
+- Never change an `expected` label in `evals/data/triage_eval.json` without asking me.

@@ -1,11 +1,12 @@
-"""Score main.triage_router on test_data/triage_eval.json and keep the last few runs with the model's reasoning."""
+"""Score main.triage_router on evals/data/triage_eval.json and keep the last few runs with the model's reasoning."""
 import hashlib
 import json
 from datetime import datetime
 from pathlib import Path
+from past_emails import PAST_EMAILS
 
 import main
-from utils import load_cases
+from evals.cases import load_cases
 
 SCORE_FILE = Path(__file__).with_name("triage_router_score.json")
 REPORT_FILE = SCORE_FILE.with_name("triage_router_report.md")
@@ -22,6 +23,7 @@ def prompt_hash() -> str:
         main.profile,
         main.Router.model_json_schema(),
         main.llm.model,
+        PAST_EMAILS.read_text(encoding="utf-8"),
     ]
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()[:12]
 

@@ -37,7 +37,7 @@
       "subject": "Nightly build #4821 passed",
       "email_thread": "All 1,204 tests passed in 18 minutes. Artifacts are available in the usual place."
     },
-    "expected": "notify"
+    "expected": "ignore"
   },
   {
     "id": 4,

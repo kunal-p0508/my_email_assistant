@@ -1,11 +1,10 @@
 """Score what the response agent does.
 
-python eval_agent.py                   score the practice cases (same as dev)
-python eval_agent.py dev               practice cases, test_data/agent_dev.json: tune on these
-python eval_agent.py exam              exam cases, test_data/agent_eval.json: only for a fair score
-python eval_agent.py exam other.txt    also score the instructions in other.txt, side by side
-python eval_agent.py dev -v            print every reply and todo action
-python eval_agent.py dev --id D2 D5    score only these practice cases (not allowed with exam)
+python run_tests.py dev               practice cases, evals/data/agent_dev.json: tune on these
+python run_tests.py exam              exam cases, evals/data/agent_eval.json: only for a fair score
+python run_tests.py exam other.txt    also score the instructions in other.txt, side by side
+python run_tests.py dev -v            print every reply and todo action
+python run_tests.py dev --id D2 D5    score only these practice cases (not allowed with exam)
 """
 import argparse
 import contextlib
@@ -16,9 +15,9 @@ from pathlib import Path
 from langgraph.store.memory import InMemoryStore
 
 import main
-from utils import load_cases
+from evals.cases import load_cases
 
-# Argument value -> file in test_data/.
+# Argument value -> file in evals/data/.
 CASE_SETS = {"dev": "agent_dev", "exam": "agent_eval"}
 
 # Claims that no tool can make true, and unfilled placeholders. Checked in every reply.

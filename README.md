@@ -13,6 +13,7 @@ You need Python 3.12, [uv](https://docs.astral.sh/uv/) and [Ollama](https://olla
 uv venv --python 3.12 .venv
 uv pip install -r requirements.txt --python .venv/bin/python
 ollama pull qwen3.6:27b
+ollama pull nomic-embed-text    # for past_emails.py
 ```
 
 Tracing is optional. `main.py` sends traces to a [Phoenix](https://phoenix.arize.com) server on
@@ -34,7 +35,7 @@ again.
 |---|---|
 | How one person wants replies and todos handled | `memory/<name>/preferences.md` |
 | What counts as ignore, notify or respond | `triage_rules` in `main.py` |
-| Who the assistant works for | `profile` in `main.py` |
+| Who the assistant works for | `profile` in `user_profile.py` |
 | The structure of the prompts | `prompts/*.md` |
 
 `<name>` is `profile["name"]` in lower case. In the markdown files, `{name}` is filled in by code, so
@@ -42,13 +43,17 @@ write a literal brace as `{{` or `}}`. Files are read at startup.
 
 ## Test and evaluate
 
+Tests in `tests/` pass or fail. Evaluations in `evals/` score the model's answers. Run both from the
+project root:
+
 ```bash
-.venv/bin/python -m unittest test_triage            # tests of the whole graph and the todo list
-.venv/bin/python eval_triage.py                     # score the router
-.venv/bin/python eval_agent.py dev                  # score the agent on the practice emails
-.venv/bin/python eval_agent.py dev --id D2 D5 -v    # only these practice emails, with replies
-.venv/bin/python eval_agent.py exam                 # score the agent on the exam emails
+.venv/bin/python run_tests.py unit                 # tests of the graph, routing and todo list
+.venv/bin/python run_tests.py triage               # score the router
+.venv/bin/python run_tests.py dev                  # score the agent on the practice emails
+.venv/bin/python run_tests.py dev --id D2 D5 -v    # only these practice emails, with replies
+.venv/bin/python run_tests.py exam                 # score the agent on the exam emails
+.venv/bin/python run_tests.py all                  # unit, triage and dev
 ```
 
-Tune on the practice emails only; see [test_data/README.md](test_data/README.md). Model output varies
+Tune on the practice emails only; see [evals/data/README.md](evals/data/README.md). Model output varies
 between runs, so an agent score can move by a case or two without any change.

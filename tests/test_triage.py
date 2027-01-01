@@ -118,7 +118,7 @@ class GraphTests(unittest.TestCase):
                 self.assertEqual(self.run_graph(case["email"]), ("ignore", []))
 
     def test_notify_adds_todo_and_sends_nothing(self):
-        label, called = self.run_graph(main.emails["fyi"])
+        label, called = self.run_graph(main.emails["absence"])
         self.assertEqual(label, "notify")
         self.assertIn("add_todo", called)
         # Reopen the file: the todo must have reached disk.

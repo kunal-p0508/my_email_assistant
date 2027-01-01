@@ -24,24 +24,13 @@ from prompts import (
 )
 from schemas import Router, State
 from tools import todo_items, tools
+from user_profile import profile
 from utils import parse_email
+from past_emails import find_similar
 
 llm = init_chat_model("ollama:qwen3.6:27b", temperature=0, reasoning=False)
 llm_router = llm.with_structured_output(Router)
 llm_with_tools = llm.bind_tools(tools)
-
-profile = {
-    "name": "John",
-    "full_name": "John Doe",
-    "user_profile_background": (
-        "Senior software engineer leading a team of 5 developers. John owns the team's backend "
-        "services, including APIs and authentication: John makes the technical decisions, plans "
-        "releases and is the escalation point when customers hit production problems. John needs "
-        "to know about anything that affects the team's availability, code, builds or access to "
-        "systems. Office and social matters, unsolicited sales pitches and conversations where "
-        "John has nothing to do or learn do not concern John"
-    ),
-}
 
 response_agent_instructions = load_preferences(profile["name"])
 
@@ -113,13 +102,21 @@ def triage_router(state: State) -> Command:
     """Classify an email and record the label; the graph's conditional edge does the routing."""
     author, to, subject, email_thread = parse_email(state["email_input"])
 
+    similar_emails = find_similar(f"{subject}\n{email_thread}")
+    if similar_emails:
+        examples = "\n".join(
+            f"- {email.value['label'].upper()}: {email.value['text']}" for email in similar_emails
+        )
+    else:
+        examples = "None yet"
+
     system_prompt = triage_system_prompt.format(
         **profile,
         triage_rules="\n".join(
             f"{number}. {label.upper()} - {rule}"
             for number, (label, rule) in enumerate(triage_rules.items(), start=1)
         ),
-        examples="None yet",
+        examples=examples,
     )
     user_prompt = triage_user_prompt.format(
         author=author, to=to, subject=subject, email_thread=email_thread
