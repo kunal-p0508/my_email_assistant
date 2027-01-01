@@ -5,6 +5,7 @@ python eval_agent.py dev               practice cases, test_data/agent_dev.json:
 python eval_agent.py exam              exam cases, test_data/agent_eval.json: only for a fair score
 python eval_agent.py exam other.txt    also score the instructions in other.txt, side by side
 python eval_agent.py dev -v            print every reply and todo action
+python eval_agent.py dev --id D2 D5    score only these practice cases (not allowed with exam)
 """
 import argparse
 import contextlib
@@ -91,13 +92,28 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("cases", nargs="?", choices=CASE_SETS, default="dev", help="which emails to score")
     parser.add_argument("others", nargs="*", type=Path, help="files with other instructions to compare")
     parser.add_argument("-v", "--verbose", action="store_true", help="print every reply and todo action")
-    return parser.parse_intermixed_args(argv)
+    parser.add_argument("--id", nargs="+", dest="ids", metavar="ID", help="dev only: score just these cases")
+    args = parser.parse_intermixed_args(argv)
+    if args.ids and args.cases != "dev":
+        parser.error("--id works only with dev; the exam is always scored in full")
+    return args
+
+
+def select_cases(cases: list[dict], ids: list[str] | None) -> list[dict]:
+    """Keep the cases named in ids, in file order; no ids means all of them."""
+    if not ids:
+        return cases
+    wanted = {i.upper() for i in ids}
+    if unknown := wanted - {case["id"] for case in cases}:
+        valid = ", ".join(case["id"] for case in cases)
+        raise SystemExit(f"Unknown case ID: {', '.join(sorted(unknown))}. Valid IDs: {valid}")
+    return [case for case in cases if case["id"] in wanted]
 
 
 if __name__ == "__main__":
     args = parse_args()
-    cases = load_cases(CASE_SETS[args.cases])
-    versions = {"resp_agent_instructions.md": main.response_agent_instructions}
+    cases = select_cases(load_cases(CASE_SETS[args.cases]), args.ids)
+    versions = {"preferences.md": main.response_agent_instructions}
     for path in args.others:
         versions[str(path)] = path.read_text()
     scores = {name: evaluate(name, text, cases, args.verbose) for name, text in versions.items()}

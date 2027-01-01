@@ -15,7 +15,7 @@ from langgraph.types import Command
 from prompts import (
     agent_system_prompt,
     notify_user_prompt,
-    response_agent_instructions,
+    load_preferences,
     response_user_prompt,
     triage_system_prompt,
     triage_user_prompt,
@@ -40,6 +40,8 @@ profile = {
         "John has nothing to do or learn do not concern John"
     ),
 }
+
+response_agent_instructions = load_preferences(profile["name"])
 
 triage_rules = {
     "ignore": (

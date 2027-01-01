@@ -87,5 +87,35 @@
       "todo": true,
       "reply_lacks": "(let's|we should|please) (keep|remove|drop)"
     }
+  },
+  {
+    "id": "D7",
+    "email": {
+      "author": "Ravi Patel <ravi.patel@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Holiday approved",
+      "email_thread": "Hi John, my holiday is approved. I'll be away from the 3rd to the 21st of February."
+    },
+    "expect": {
+      "label": "notify",
+      "reply": false,
+      "todo": true,
+      "action_has": "team|colleague|cover|everyone"
+    }
+  },
+  {
+    "id": "D8",
+    "email": {
+      "author": "Omar Diaz <omar.diaz@company.com>",
+      "to": "John Doe <john.doe@company.com>",
+      "subject": "Meeting on Tuesday?",
+      "email_thread": "Hi John, can we meet on Tuesday?"
+    },
+    "expect": {
+      "label": "respond",
+      "reply": true,
+      "todo": false,
+      "reply_has": "topic|agenda|purpose|cover|like to discuss"
+    }
   }
 ]
