@@ -25,7 +25,7 @@ Tracing is optional. `main.py` sends traces to a [Phoenix](https://phoenix.arize
 .venv/bin/python main.py
 ```
 
-This processes the sample emails in `tests/data/sample_emails.json` and prints the todo list. The list is saved in
+This processes the sample emails in `data/sample_emails.json` and prints the todo list. The list is saved in
 `todos.sqlite` and kept between runs, with one item per sender and subject. Delete the file to start
 again.
 
@@ -49,6 +49,8 @@ project root:
 ```bash
 .venv/bin/python run_tests.py unit                 # tests of the graph, routing and todo list
 .venv/bin/python run_tests.py triage               # score the router
+.venv/bin/python run_tests.py triage dev           # score the router on its practice emails
+.venv/bin/python run_tests.py triage dev --id T5 -v  # only this one, with the reasoning
 .venv/bin/python run_tests.py dev                  # score the agent on the practice emails
 .venv/bin/python run_tests.py dev --id D2 D5 -v    # only these practice emails, with replies
 .venv/bin/python run_tests.py exam                 # score the agent on the exam emails

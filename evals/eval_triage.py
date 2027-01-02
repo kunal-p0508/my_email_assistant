@@ -1,5 +1,11 @@
-"""Score main.triage_router on evals/data/triage_eval.json and keep the last few runs with the model's reasoning."""
-import sys
+"""Score main.triage_router on evals/data/triage_eval.json and keep the last few runs with the model's reasoning.
+
+python run_tests.py triage                     exam cases, evals/data/triage_eval.json
+python run_tests.py triage dev                 practice cases, evals/data/triage_dev.json
+python run_tests.py triage dev --id T2 T5      only these practice cases; not saved to the history
+python run_tests.py triage dev -v              also print the reasoning for the passes
+"""
+import argparse
 import hashlib
 import json
 from datetime import datetime
@@ -7,13 +13,29 @@ from pathlib import Path
 from past_emails import PAST_EMAILS
 
 import main
-from evals.cases import load_cases
+from evals.cases import load_cases, select_cases
 
-CASE_SET = "triage_dev" if "dev" in sys.argv else "triage_eval"
+# Argument value -> file in evals/data/.
+CASE_SETS = {"dev": "triage_dev", "exam": "triage_eval"}
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Score the router.")
+    parser.add_argument("cases", nargs="?", choices=CASE_SETS, default="exam", help="which emails to score")
+    parser.add_argument("-v", "--verbose", action="store_true", help="print the reasoning for every email")
+    parser.add_argument("--id", nargs="+", dest="ids", metavar="ID", help="dev only: score just these cases")
+    args = parser.parse_args(argv)
+    if args.ids and args.cases != "dev":
+        parser.error("--id works only with dev; the exam is always scored in full")
+    return args
+
+
+args = parse_args()
+CASE_SET = CASE_SETS[args.cases]
 SCORE_FILE = Path(__file__).with_name(f"{CASE_SET}_score.json")
 REPORT_FILE = SCORE_FILE.with_name(f"{CASE_SET}_report.md")
 KEEP_RUNS = 3
-cases = load_cases(CASE_SET)
+cases = select_cases(load_cases(CASE_SET), args.ids)
 
 def prompt_hash() -> str:
     """Fingerprint everything that shapes what the router asks the model."""
@@ -133,12 +155,16 @@ def markdown(runs: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def print_results(results: list[dict]) -> None:
+    for r in results:
+        print(f"  #{r['id']:<3} {verdict(r)}  expected {r['expected']:<7}  predicted {r['predicted']:<7}  {r['subject']}")
+        if args.verbose or verdict(r) == "FAIL":
+            print(f"        why: {r['reasoning']}")
+
+
 def report(entry: dict, previous: dict | None) -> None:
     print(f"\nRun {entry['run_at']}: prompt v{entry['version']} ({entry['hash']}, {entry['model']})")
-    for r in entry["results"]:
-        print(f"  #{r['id']:<3} {verdict(r)}  expected {r['expected']:<7}  predicted {r['predicted']:<7}  {r['subject']}")
-        if verdict(r) == "FAIL":
-            print(f"        why: {r['reasoning']}")
+    print_results(entry["results"])
     print(f"Score: {entry['score']:.1%}")
     print(f"Reasoning for every email: {REPORT_FILE.name}")
 
@@ -158,4 +184,9 @@ def report(entry: dict, previous: dict | None) -> None:
 
 
 if __name__ == "__main__":
-    report(*record(run_cases()))
+    if args.ids:  # a partial score would be compared with full runs, so don't record it
+        results = run_cases()
+        print_results(results)
+        print(f"Score: {score(results):.1%} on {len(results)} selected (not saved)")
+    else:
+        report(*record(run_cases()))

@@ -15,7 +15,7 @@ from pathlib import Path
 from langgraph.store.memory import InMemoryStore
 
 import main
-from evals.cases import load_cases
+from evals.cases import load_cases, select_cases
 
 main.interrupt = lambda drafts: "approve"
 
@@ -98,17 +98,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     if args.ids and args.cases != "dev":
         parser.error("--id works only with dev; the exam is always scored in full")
     return args
-
-
-def select_cases(cases: list[dict], ids: list[str] | None) -> list[dict]:
-    """Keep the cases named in ids, in file order; no ids means all of them."""
-    if not ids:
-        return cases
-    wanted = {i.upper() for i in ids}
-    if unknown := wanted - {case["id"] for case in cases}:
-        valid = ", ".join(case["id"] for case in cases)
-        raise SystemExit(f"Unknown case ID: {', '.join(sorted(unknown))}. Valid IDs: {valid}")
-    return [case for case in cases if case["id"] in wanted]
 
 
 if __name__ == "__main__":

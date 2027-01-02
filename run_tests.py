@@ -7,6 +7,7 @@ python run_tests.py exam      score the agent on the exam emails
 python run_tests.py all       unit, triage and dev; the exam only runs when asked for
 
 Anything after the name is passed on, such as: python run_tests.py dev --id D2 D5 -v
+or: python run_tests.py triage dev --id T5 -v
 """
 import argparse
 import subprocess

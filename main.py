@@ -25,9 +25,9 @@ from prompts import (
     triage_user_prompt,
 )
 from schemas import Router, State
-from tools import todo_items, tools
+from tools import todo_items, tools, add_todo
 from user_profile import profile
-from utils import load_test_data, parse_email
+from utils import load_sample_emails, parse_email
 from past_emails import find_similar
 
 llm = init_chat_model("ollama:qwen3.6:27b", temperature=0, reasoning=False)
@@ -105,8 +105,18 @@ def after_agent(state: State) -> Literal["approve_email", "tools", "remind", "__
     )
     return END if done else "remind"
 
-def approve_email(state: State) -> Command[Literal["tools", "__end__"]]:
-    """Pause until John answers: "approve" sends the email, anything else ends the run."""
+def save_rejected(state: State) -> dict:
+    """Add a todo so that a rejected draft is not forgotten."""
+    email = state["email_input"]
+    add_todo.func(  # .func: call the tool's own function, outside a tool call
+        summary="The draft reply was not approved and was not sent.",
+        action="Reply to the sender yourself",
+        email={**email, "subject": f"Rejected reply: {email['subject']}"},
+    )
+    return {}
+
+def approve_email(state: State) -> Command[Literal["tools", "save_rejected"]]:
+    """Pause until John answers: "approve" sends the email, anything else saves a todo instead."""
     drafts = [c["args"] for c in state["messages"][-1].tool_calls if c["name"] == "write_email"]
     answer = "approve" if interrupt(drafts) == "approve" else "reject"
     if answer == "approve":
@@ -114,12 +124,11 @@ def approve_email(state: State) -> Command[Literal["tools", "__end__"]]:
     else:
         print(f"Email not approved. {profile['name']} must review the email draft.")
 
-    return Command(update={"approval": answer}, goto="tools" if answer == "approve" else END)
+    return Command(update={"approval": answer}, goto="tools" if answer == "approve" else "save_rejected")
 
 def remind(state: State) -> dict:
     """Tell the agent which tool it still has to call."""
     return {"messages": [HumanMessage(REMINDERS[state["label"]].strip())]}
-
 
 # Also what stops endless reminders: an agent that keeps ignoring them raises GraphRecursionError.
 # Each reminder adds two steps; 14 leaves room for four rounds of tool calls and one reminder.
@@ -141,24 +150,25 @@ builder.add_conditional_edges("triage_router", needs_agent)
 builder.add_conditional_edges("EA_response_agent", after_agent)
 builder.add_edge("remind", "EA_response_agent")
 builder.add_node("approve_email", approve_email)
+builder.add_node("save_rejected", save_rejected)
 builder.add_edge("tools", "EA_response_agent")
+builder.add_edge("save_rejected", END)
 graph = builder.compile()  # main() compiles again with the SQLite store
 
 def main():
     with SqliteStore.from_conn_string(str(TODO_DB)) as store:
         store.setup()  # creates the tables; safe to repeat
         graph = builder.compile(store=store, checkpointer=InMemorySaver())
-        for name, email in load_test_data("sample_emails").items():
+        for name, email in load_sample_emails().items():
             config["configurable"]["thread_id"] = name
             final = graph.invoke({"email_input": email, "messages": []}, config)
             while "__interrupt__" in final:
                 for draft in final["__interrupt__"][0].value:
                     print(f"\nTo: {draft['to']}\nSubject: {draft['subject']}\n\nBody: {draft['content']}")
-                answer = input("Approve this email? (approve/other): ").strip()
+                answer = input("Approve this email? (approve/other): ").strip().lower()
                 final = graph.invoke(Command(resume=answer), config)
             print("Final state saved ", final.get("approval"))
         print(f"\n# Todo list for {profile['name']}", *todo_items(store, profile["name"]), sep="\n")
-        print(f"\n# Todo list for Mary", *todo_items(store, "Mary"), sep="\n")
 
 if __name__ == "__main__":
     main()

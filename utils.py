@@ -2,10 +2,21 @@ import json
 from pathlib import Path
 
 
-def load_test_data(name: str):
-    """Read tests/data/<name>.json, such as "sample_emails"."""
-    path = Path(__file__).with_name("tests") / "data" / f"{name}.json"
+ROOT = Path(__file__).parent
+
+
+def _load_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def load_sample_emails() -> dict:
+    """The demo emails that main() runs; the tests use them too."""
+    return _load_json(ROOT / "data" / "sample_emails.json")
+
+
+def load_test_data(name: str):
+    """Read tests/data/<name>.json, such as "ignore_cases"."""
+    return _load_json(ROOT / "tests" / "data" / f"{name}.json")
 
 
 def parse_email(email_input: dict) -> tuple[str, str, str, str]:

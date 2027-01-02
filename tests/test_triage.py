@@ -12,10 +12,10 @@ from langgraph.store.sqlite import SqliteStore
 import main
 import tools
 from schemas import State
-from utils import load_test_data
+from utils import load_sample_emails, load_test_data
 main.interrupt = lambda drafts: "approve"
 ignore_cases = load_test_data("ignore_cases")  # each borrows a signal of notify or respond
-samples = load_test_data("sample_emails")
+samples = load_sample_emails()
 
 class GraphTests(unittest.TestCase):
     def setUp(self):
