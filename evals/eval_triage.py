@@ -20,7 +20,7 @@ def prompt_hash() -> str:
     parts = [
         main.triage_system_prompt,
         main.triage_user_prompt,
-        main.triage_rules,
+        main.triage_rules_prompt,
         main.profile,
         main.Router.model_json_schema(),
         main.llm.model,

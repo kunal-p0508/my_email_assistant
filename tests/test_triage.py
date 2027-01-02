@@ -12,84 +12,10 @@ from langgraph.store.sqlite import SqliteStore
 import main
 import tools
 from schemas import State
+from utils import load_test_data
 main.interrupt = lambda drafts: "approve"
-JOHN = "John Doe <john.doe@company.com>"
-
-ignore_cases = [
-    # ---- Ignore: each borrows a signal that usually means notify or respond ----
-    {
-        "id": 13,  # newsletter full of John's topics
-        "email": {
-            "author": "API Weekly <digest@apiweekly.example>",
-            "to": JOHN,
-            "subject": "Is your authentication broken? 5 token mistakes",
-            "email_thread": "This issue: refresh token pitfalls, fixing flaky builds and surviving production outages. You are receiving this because you subscribed. Unsubscribe at any time.",
-        },
-    },
-    {
-        "id": 14,  # phishing that imitates an access problem
-        "email": {
-            "author": "IT Helpdesk <support@c0mpany-secure.example>",
-            "to": JOHN,
-            "subject": "URGENT: your password expires in 1 hour",
-            "email_thread": "Your account will be locked. Click the link below and enter your current password to keep access. Failure to act now will result in permanent suspension.",
-        },
-    },
-    {
-        "id": 15,  # cold pitch posing as a follow-up
-        "email": {
-            "author": "Leo Grant <leo@uptimehq.example>",
-            "to": JOHN,
-            "subject": "Re: your production outage",
-            "email_thread": "Hi John, following up on my last note. When checkout goes down, every minute costs money. Can you do 15 minutes on Wednesday so I can show you our monitoring tool?",
-        },
-    },
-    {
-        "id": 16,  # cold recruiter with a direct question
-        "email": {
-            "author": "Nora Blake <nora@talentbridge.example>",
-            "to": JOHN,
-            "subject": "Are you open to a new role?",
-            "email_thread": "Hi John, your backend experience stood out. I'm hiring a Staff Engineer for a well-funded startup. Could you reply with a good time to talk this week?",
-        },
-    },
-    {
-        "id": 17,  # automated marketing that looks like a system notice
-        "email": {
-            "author": "CloudBox <no-reply@cloudbox.example>",
-            "to": JOHN,
-            "subject": "Action required: your trial ends tomorrow",
-            "email_thread": "Upgrade now to keep your premium features. Plans start at $12 a month. This is an automated message, please do not reply.",
-        },
-    },
-    {
-        "id": 18,  # social thread from a teammate
-        "email": {
-            "author": "Ravi Patel <ravi.patel@company.com>",
-            "to": "All Staff <all@company.com>",
-            "subject": "Re: Re: Friday lunch order",
-            "email_thread": "I'm in for the veggie pizza. Also whoever took my mug, no questions asked if it comes back!",
-        },
-    },
-    {
-        "id": 19,  # mass announcement with a deadline
-        "email": {
-            "author": "People Team <people@company.com>",
-            "to": "All Staff <all@company.com>",
-            "subject": "Last chance: vote for the team T-shirt color",
-            "email_thread": "Voting closes today at 5pm! Pick navy, green or gray using the form. Please don't reply to this email.",
-        },
-    },
-    {
-        "id": 20,  # reply-all with nothing to learn
-        "email": {
-            "author": "Priya Nair <priya.nair@company.com>",
-            "to": "All Staff <all@company.com>",
-            "subject": "Re: Welcome our new office manager",
-            "email_thread": "Welcome aboard, Jordan! So happy to have you here.",
-        },
-    },
-]
+ignore_cases = load_test_data("ignore_cases")  # each borrows a signal of notify or respond
+samples = load_test_data("sample_emails")
 
 class GraphTests(unittest.TestCase):
     def setUp(self):
@@ -118,7 +44,7 @@ class GraphTests(unittest.TestCase):
                 self.assertEqual(self.run_graph(case["email"]), ("ignore", []))
 
     def test_notify_adds_todo_and_sends_nothing(self):
-        label, called = self.run_graph(main.emails["absence"])
+        label, called = self.run_graph(samples["absence"])
         self.assertEqual(label, "notify")
         self.assertIn("add_todo", called)
         # Reopen the file: the todo must have reached disk.
@@ -128,7 +54,7 @@ class GraphTests(unittest.TestCase):
         self.assertNotIn("schedule_meeting", called)
 
     def test_respond_writes_a_reply(self):
-        label, called = self.run_graph(main.emails["question"])
+        label, called = self.run_graph(samples["question"])
         self.assertEqual(label, "respond")
         self.assertIn("write_email", called)
 
@@ -171,7 +97,7 @@ class TodoStoreTests(unittest.TestCase):
             builder.add_node("tools", ToolNode([tools.add_todo]))
             builder.add_edge(START, "tools")
             graph = builder.compile(store=store)
-            first, second = main.emails["fyi"], main.emails["question"]
+            first, second = samples["fyi"], samples["question"]
             for email, summary in [(first, "old wording"), (first, "new wording"), (second, "other")]:
                 call = {"name": "add_todo", "id": "1", "args": {"summary": summary, "action": "None"}}
                 graph.invoke(

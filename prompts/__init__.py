@@ -14,6 +14,7 @@ def load_preferences(name: str) -> str:
 
 triage_system_prompt = _load("triage")
 triage_user_prompt = _load("triage_email")
+triage_rules_prompt = _load("triage_rules")
 agent_system_prompt = _load("resp_agent")
 response_user_prompt = _load("resp_agent_user_prompt")
 notify_user_prompt = _load("resp_agent_notify")

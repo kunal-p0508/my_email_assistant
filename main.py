@@ -20,13 +20,14 @@ from prompts import (
     remind_email_prompt,
     remind_todo_prompt,
     response_user_prompt,
+    triage_rules_prompt,
     triage_system_prompt,
     triage_user_prompt,
 )
 from schemas import Router, State
 from tools import todo_items, tools
 from user_profile import profile
-from utils import parse_email
+from utils import load_test_data, parse_email
 from past_emails import find_similar
 
 llm = init_chat_model("ollama:qwen3.6:27b", temperature=0, reasoning=False)
@@ -34,70 +35,6 @@ llm_router = llm.with_structured_output(Router)
 llm_with_tools = llm.bind_tools(tools)
 
 response_agent_instructions = load_preferences(profile["name"])
-
-triage_rules = {
-    "ignore": (
-        "Emails that are not worth responding to or tracking, such as marketing newsletters, "
-        "spam emails and mass company announcements"
-    ),
-    "notify": (
-        "Important information that John should know about but that needs no response to the "
-        "sender, such as a team member out sick, build system notifications and project status updates"
-    ),
-    "respond": (
-        "Emails that need a direct response from John, such as direct questions from team "
-        "members, meeting requests and critical bug reports"
-    ),
-}
-
-emails = {
-    "spam": {
-        "author": "Deals Team <deals@shopblast.example>",
-        "to": "John Doe <john.doe@company.com>",
-        "subject": "80% off developer tools, today only!",
-        "email_thread": "Huge flash sale! Click now to claim your discount. Unsubscribe here.",
-    },
-    "fyi": {
-        "author": "Sam Lee <sam.lee@company.com>",
-        "to": "John Doe <john.doe@company.com>",
-        "subject": "Staging deployed",
-        "email_thread": "Staging was deployed this morning and all checks passed. No action needed.",
-    },
-    "question": {
-        "author": "Alice Smith <alice.smith@company.com>",
-        "to": "John Doe <john.doe@company.com>",
-        "subject": "Quick question about API documentation",
-        "email_thread": (
-            "Hi John,\n\n/auth/refresh and /auth/validate seem to be missing from the docs. "
-            "Was that intentional, or should we update them?\n\nThanks!\nAlice"
-        ),
-    },
-    "meeting": {
-        "author": "Ravi Patel <ravi.patel@company.com>",
-        "to": "John Doe <john.doe@company.com>",
-        "subject": "Cache bug",
-        "email_thread": "Hi John, could we meet for 30 minutes on Friday to look at the cache bug?",
-    },
-    "laptop": {
-        "author": "IT Support <it-support@company.com>",
-        "to": "John Doe <john.doe@company.com>",
-        "subject": "Your laptop will be replaced on Tuesday",
-        "email_thread": "Hi John, we are replacing your laptop on Tuesday morning. Back up your files by Monday evening or they will be lost. No reply needed.",
-    },
-    "absence": {
-        "author": "Omar Diaz <omar.diaz@company.com>",
-        "to": "John Doe <john.doe@company.com>",
-        "subject": "Jury duty next week",
-        "email_thread": "Hi John, I have jury duty from Monday to Wednesday next week, so I'll be offline. The report export I'm building will pause until Thursday.",
-    },
-    "customer": {
-        "author": "Grace Lin <grace.lin@harborfoods.example>",
-        "to": "John Doe <john.doe@company.com>",
-        "subject": "Every order is created twice",
-        "email_thread": "Since last night, every order we send through your API is created twice. Our warehouse is now shipping duplicates. What is happening?",
-    },
-}
-
 
 def triage_router(state: State) -> Command:
     """Classify an email and record the label; the graph's conditional edge does the routing."""
@@ -113,10 +50,7 @@ def triage_router(state: State) -> Command:
 
     system_prompt = triage_system_prompt.format(
         **profile,
-        triage_rules="\n".join(
-            f"{number}. {label.upper()} - {rule}"
-            for number, (label, rule) in enumerate(triage_rules.items(), start=1)
-        ),
+        triage_rules=triage_rules_prompt.strip().format(**profile),
         examples=examples,
     )
     user_prompt = triage_user_prompt.format(
@@ -214,7 +148,7 @@ def main():
     with SqliteStore.from_conn_string(str(TODO_DB)) as store:
         store.setup()  # creates the tables; safe to repeat
         graph = builder.compile(store=store, checkpointer=InMemorySaver())
-        for name, email in emails.items():
+        for name, email in load_test_data("sample_emails").items():
             config["configurable"]["thread_id"] = name
             final = graph.invoke({"email_input": email, "messages": []}, config)
             while "__interrupt__" in final:

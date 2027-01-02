@@ -25,7 +25,7 @@ Tracing is optional. `main.py` sends traces to a [Phoenix](https://phoenix.arize
 .venv/bin/python main.py
 ```
 
-This processes the sample emails in `main.py` and prints the todo list. The list is saved in
+This processes the sample emails in `tests/data/sample_emails.json` and prints the todo list. The list is saved in
 `todos.sqlite` and kept between runs, with one item per sender and subject. Delete the file to start
 again.
 
@@ -34,7 +34,7 @@ again.
 | To change | Edit |
 |---|---|
 | How one person wants replies and todos handled | `memory/<name>/preferences.md` |
-| What counts as ignore, notify or respond | `triage_rules` in `main.py` |
+| What counts as ignore, notify or respond | `prompts/triage_rules.md` |
 | Who the assistant works for | `profile` in `user_profile.py` |
 | The structure of the prompts | `prompts/*.md` |
 
