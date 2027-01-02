@@ -10,7 +10,7 @@ from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
 from langgraph.store.sqlite import SqliteStore
-from langgraph.types import Command
+from langgraph.types import Command, interrupt
 
 from prompts import (
     agent_system_prompt,
@@ -158,18 +158,23 @@ def EA_response_agent(state: State) -> dict:
 REQUIRED_TOOL = {"respond": "write_email", "notify": "add_todo"}
 REMINDERS = {"respond": remind_email_prompt, "notify": remind_todo_prompt}
 
-
-def after_agent(state: State) -> Literal["tools", "remind", "__end__"]:
+def after_agent(state: State) -> Literal["approve_email", "tools", "remind", "__end__"]:
     """Run pending tool calls; otherwise remind the agent until its required tool has run."""
     messages = state["messages"]
-    if getattr(messages[-1], "tool_calls", None):
-        return "tools"
+    calls = getattr(messages[-1], "tool_calls", None)
+    if calls:
+        return "approve_email" if any(c["name"] == "write_email" for c in calls) else "tools"
     done = any(
         isinstance(m, ToolMessage) and m.name == REQUIRED_TOOL[state["label"]] and m.status != "error"
         for m in messages
     )
     return END if done else "remind"
 
+def approve_email(state: State) -> Command[Literal["tools", "__end__"]]:
+    """Pause until John answers: "approve" sends the email, anything else ends the run."""
+    drafts = [c["args"] for c in state["messages"][-1].tool_calls if c["name"] == "write_email"]
+    answer = interrupt(drafts)
+    return Command(goto="tools" if answer == "approve" else END)
 
 def remind(state: State) -> dict:
     """Tell the agent which tool it still has to call."""
@@ -195,6 +200,7 @@ builder.add_conditional_edges("triage_router", needs_agent)
 
 builder.add_conditional_edges("EA_response_agent", after_agent)
 builder.add_edge("remind", "EA_response_agent")
+builder.add_node("approve_email", approve_email)
 builder.add_edge("tools", "EA_response_agent")
 graph = builder.compile()  # main() compiles again with the SQLite store
 

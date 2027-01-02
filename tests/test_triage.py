@@ -12,7 +12,7 @@ from langgraph.store.sqlite import SqliteStore
 import main
 import tools
 from schemas import State
-
+main.interrupt = lambda drafts: "approve"
 JOHN = "John Doe <john.doe@company.com>"
 
 ignore_cases = [
@@ -144,7 +144,7 @@ class AfterAgentTests(unittest.TestCase):
 
     def test_pending_tool_calls_run_first(self):
         call = {"name": "write_email", "id": "1", "args": {}}
-        self.assertEqual(self.route("respond", AIMessage("", tool_calls=[call])), "tools")
+        self.assertEqual(self.route("respond", AIMessage("", tool_calls=[call])), "approve_email")
 
     def test_required_tool_depends_on_label(self):
         done = AIMessage("Done")
@@ -160,7 +160,6 @@ class AfterAgentTests(unittest.TestCase):
     def test_reminds_again_if_ignored(self):
         reminder = HumanMessage("send it")
         self.assertEqual(self.route("respond", reminder, AIMessage("No")), "remind")
-
 
 class TodoStoreTests(unittest.TestCase):
     """Calls add_todo through a ToolNode with scripted arguments, so no model is needed."""

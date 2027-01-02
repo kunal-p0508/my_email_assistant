@@ -17,6 +17,8 @@ from langgraph.store.memory import InMemoryStore
 import main
 from evals.cases import load_cases
 
+main.interrupt = lambda drafts: "approve"
+
 # Argument value -> file in evals/data/.
 CASE_SETS = {"dev": "agent_dev", "exam": "agent_eval"}
 
