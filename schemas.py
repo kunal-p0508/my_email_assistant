@@ -3,6 +3,7 @@ from typing_extensions import Literal, TypedDict, Annotated, NotRequired
 from langgraph.graph import add_messages 
 
 Label = Literal["ignore", "notify", "respond"]
+APPROVAL = Literal["approve", "reject"]
 
 class Router(BaseModel):
     """Analye unread email and route it according to its content"""
@@ -14,4 +15,5 @@ class Router(BaseModel):
 class State(TypedDict):
     email_input: dict
     label: NotRequired[Label]  # set by the router
+    approval: NotRequired[APPROVAL] # set when the email is approved or rejected
     messages: Annotated[list, add_messages]

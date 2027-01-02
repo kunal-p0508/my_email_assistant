@@ -11,6 +11,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
 from langgraph.store.sqlite import SqliteStore
 from langgraph.types import Command, interrupt
+from langgraph.checkpoint.memory import InMemorySaver
 
 from prompts import (
     agent_system_prompt,
@@ -173,8 +174,13 @@ def after_agent(state: State) -> Literal["approve_email", "tools", "remind", "__
 def approve_email(state: State) -> Command[Literal["tools", "__end__"]]:
     """Pause until John answers: "approve" sends the email, anything else ends the run."""
     drafts = [c["args"] for c in state["messages"][-1].tool_calls if c["name"] == "write_email"]
-    answer = interrupt(drafts)
-    return Command(goto="tools" if answer == "approve" else END)
+    answer = "approve" if interrupt(drafts) == "approve" else "reject"
+    if answer == "approve":
+        print("Email approved. Sending email.")
+    else:
+        print(f"Email not approved. {profile['name']} must review the email draft.")
+
+    return Command(update={"approval": answer}, goto="tools" if answer == "approve" else END)
 
 def remind(state: State) -> dict:
     """Tell the agent which tool it still has to call."""
@@ -207,14 +213,18 @@ graph = builder.compile()  # main() compiles again with the SQLite store
 def main():
     with SqliteStore.from_conn_string(str(TODO_DB)) as store:
         store.setup()  # creates the tables; safe to repeat
-        graph = builder.compile(store=store)
-        for email in emails.values():
+        graph = builder.compile(store=store, checkpointer=InMemorySaver())
+        for name, email in emails.items():
+            config["configurable"]["thread_id"] = name
             final = graph.invoke({"email_input": email, "messages": []}, config)
-            for message in final.get("messages", []):
-                message.pretty_print()
-        print("\n# Todo list", *todo_items(store, profile["name"]), sep="\n")
-        print("\n# Todo list", *todo_items(store, "Mary"), sep="\n")
-
+            while "__interrupt__" in final:
+                for draft in final["__interrupt__"][0].value:
+                    print(f"\nTo: {draft['to']}\nSubject: {draft['subject']}\n\nBody: {draft['content']}")
+                answer = input("Approve this email? (approve/other): ").strip()
+                final = graph.invoke(Command(resume=answer), config)
+            print("Final state saved ", final.get("approval"))
+        print(f"\n# Todo list for {profile['name']}", *todo_items(store, profile["name"]), sep="\n")
+        print(f"\n# Todo list for Mary", *todo_items(store, "Mary"), sep="\n")
 
 if __name__ == "__main__":
     main()
